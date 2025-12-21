@@ -6,7 +6,7 @@ The pipeline ingests data from multiple heterogeneous sources, validates and tra
 
 ---
 
-## 📌 Business Scenario
+## Business Scenario
 
 A retail company receives sales data from three different channels:
 
@@ -21,7 +21,7 @@ Management requires:
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 **Medallion Architecture (simplified):**
 
@@ -29,7 +29,7 @@ Management requires:
 - **Silver**: Clean, validated, structured data
 - **Gold**: Business-ready aggregations
 
-**Storage & Processing:**
+**Storage and Processing:**
 - Object Storage: MinIO (S3-compatible)
 - Processing Engine: DuckDB
 - Language: Python
@@ -38,7 +38,7 @@ Management requires:
 
 ---
 
-## 🔄 Data Flow
+## Data Flow
 
 1. Raw files are uploaded to the Bronze layer
 2. Data is extracted, normalized and validated
@@ -47,7 +47,7 @@ Management requires:
 
 ---
 
-## 🗂️ Project Structure
+## Project Structure
 
 ```text
 financial-reporting-pipeline/
@@ -63,7 +63,7 @@ financial-reporting-pipeline/
 ├── README.md
 └── docker-compose.yml
 ```
-## ▶️ How to Run
+## How to Run
 **Start infrastructure (MinIO)**
 
 ```bash
@@ -80,7 +80,7 @@ python -m src.main --stage silver
 python -m src.main --stage gold
 ```
 
-## 📊 Gold Datasets
+**Gold Datasets**
 
 The pipeline produces the following analytical datasets:
 - sales_by_channel
@@ -94,6 +94,38 @@ The pipeline produces the following analytical datasets:
 
 All datasets are stored as Parquet files in object storage.
 
+## Streamlit Dashboard
+
+The project includes an interactive dashboard built with **Streamlit**, consuming data directly from the **Gold layer stored in object storage (MinIO)**.
+
+The dashboard is intentionally decoupled from the data pipeline, reading only processed datasets and ensuring a clean separation between data processing and data presentation.
+
+**Features**
+- High-level KPIs (total revenue, total units sold, total sales)
+- Revenue by channel visualization
+- Revenue by product visualization
+- Direct consumption of Gold Parquet datasets
+- No dependency on local filesystem data
+
+**How to run the dashboard**
+
+Make sure the infrastructure is running and the Gold layer has been generated.
+
+Start infrastructure
+```bash
+docker compose up -d
+```
+
+Run Silver and Gold stages (if not already executed)
+```bash
+python -m src.main --stage silver
+python -m src.main --stage gold
+```
+
+Start the dashboard
+```bash
+streamlit run dashboard/app.py
+```
 
 
 
