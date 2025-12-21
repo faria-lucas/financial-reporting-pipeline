@@ -1,0 +1,18 @@
+[
+  {
+    "id": "EC-1001",
+    "date": "2025-09-01",
+    "product": "Laptop Pro 14",
+    "quantity": 1,
+    "value": 1899.99,
+    "currency": "EUR"
+  },
+  {
+    "id": "EC-1002",
+    "date": "2025-09-01",
+    "product": "Wireless Mouse",
+    "quantity": 2,
+    "value": 79.98,
+    "currency": "EUR"
+  }
+]
