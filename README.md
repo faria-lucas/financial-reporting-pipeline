@@ -62,12 +62,15 @@ flowchart LR
 financial-reporting-pipeline/
 ├── data/
 │   └── landing/              # Sample input files
+├── dashboard/                # Streamlit
 ├── src/
 │   ├── extractors/           # JSON, XML, XLSX readers
 │   ├── loaders/              # Bronze and Silver persistence
 │   ├── aggregations/         # Gold layer logic
 │   ├── validators/           # Pandera schemas
 │   ├── storage/              # S3/MinIO client
+│   ├── models/
+│   ├── utils/  
 │   └── main.py               # Pipeline entrypoint
 ├── README.md
 └── docker-compose.yml
@@ -135,6 +138,7 @@ Start the dashboard
 ```bash
 streamlit run dashboard/app.py
 ```
+
 
 
 
