@@ -36,6 +36,15 @@ Management requires:
 - Data Quality: Pandera
 - Format: Parquet
 
+```mermaid
+flowchart LR
+    UI[Streamlit Dashboard] --> G[Gold Layer]
+    CLI[Pipeline Entry CLI] --> B[Bronze Layer]
+    B --> S[Silver Layer]
+    S --> G
+    G --> ST[(MinIO / S3)]
+```
+
 ---
 
 ## Data Flow
@@ -126,6 +135,7 @@ Start the dashboard
 ```bash
 streamlit run dashboard/app.py
 ```
+
 
 
 
