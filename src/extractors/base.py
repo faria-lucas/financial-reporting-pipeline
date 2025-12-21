@@ -14,5 +14,3 @@ class DataSource(ABC):
         Reads raw data and returns a list of normalized Sale objects
         """
         pass
-
-# print("This is a test.")
