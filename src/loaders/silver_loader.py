@@ -1,31 +1,53 @@
 import duckdb
+import tempfile
+import os
 import pandas as pd
-from pathlib import Path
+
+from src.storage.s3_client import get_s3_client
 
 
-def save_to_silver(df: pd.DataFrame, output_path: str):
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+def save_to_silver_s3(
+    df: pd.DataFrame,
+    bucket: str,
+    object_name: str,
+) -> None:
+    """
+    Persist validated data to the Silver layer in S3-compatible storage (MinIO),
+    using Parquet format.
+    """
+    s3 = get_s3_client()
 
-    con = duckdb.connect()
+    # 1. Create temp file path (closed)
+    fd, parquet_path = tempfile.mkstemp(suffix=".parquet")
+    os.close(fd)
 
-    con.register("sales_df", df)
+    try:
+        # 2. Write Parquet with DuckDB
+        con = duckdb.connect()
+        con.register("sales_df", df)
 
-    con.execute(f"""
-        COPY (
-            SELECT
-                sale_id,
-                sale_date,
-                channel,
-                product,
-                quantity,
-                sale_value,
-                currency
-            FROM sales_df
+        con.execute(
+            """
+            COPY (
+                SELECT *
+                FROM sales_df
+            )
+            TO ?
+            (FORMAT PARQUET);
+            """,
+            [parquet_path],
         )
-        TO '{output_path}'
-        (FORMAT PARQUET);
-    """)
 
-    con.close()
+        con.close()
 
-    print(f"Silver data saved to {output_path}")
+        # 3. Upload to MinIO
+        s3.upload_file(
+            Filename=parquet_path,
+            Bucket=bucket,
+            Key=object_name,
+        )
+
+    finally:
+        os.remove(parquet_path)
+
+    print(f"Silver layer written to s3://{bucket}/{object_name}")
