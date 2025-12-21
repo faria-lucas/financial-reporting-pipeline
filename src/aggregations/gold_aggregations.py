@@ -1,46 +1,92 @@
 import duckdb
-from pathlib import Path
+import tempfile
+import os
+
+from src.storage.s3_client import get_s3_client
 
 
-def generate_gold_tables(
-    silver_path: str,
-    gold_output_dir: str = "data/gold",
-):
-    Path(gold_output_dir).mkdir(parents=True, exist_ok=True)
+def generate_gold_tables_s3(
+    silver_bucket: str,
+    silver_key: str,
+    gold_bucket: str,
+) -> None:
+    s3 = get_s3_client()
 
-    con = duckdb.connect()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        silver_path = os.path.join(tmpdir, "silver.parquet")
 
-    # Vendas por dia e canal
-    con.execute(f"""
-        COPY (
-            SELECT
-                sale_date,
-                channel,
-                COUNT(*) AS total_sales,
-                SUM(sale_value) AS total_revenue
-            FROM read_parquet('{silver_path}')
-            GROUP BY sale_date, channel
-            ORDER BY sale_date, channel
+        print("silver_path", silver_path)
+
+        # Download Silver
+        s3.download_file(
+            Bucket=silver_bucket,
+            Key=silver_key,
+            Filename=silver_path,
         )
-        TO '{gold_output_dir}/sales_by_day_channel.parquet'
-        (FORMAT PARQUET);
-    """)
 
-    # Receita por produto
-    con.execute(f"""
-        COPY (
-            SELECT
-                product,
-                SUM(quantity) AS total_units,
-                SUM(sale_value) AS total_revenue
-            FROM read_parquet('{silver_path}')
-            GROUP BY product
-            ORDER BY total_revenue DESC
+        silver_size = os.path.getsize(silver_path)
+        print(f"[DEBUG] Silver parquet size: {silver_size} bytes")
+
+        con = duckdb.connect()
+
+        # =====================================================
+        # GOLD 1 — Sales by channel
+        # =====================================================
+        gold_channel_path = os.path.join(tmpdir, "sales_by_channel.parquet")
+        print("gold_channel_path", gold_channel_path)
+
+        con.execute(
+            f"""
+            COPY (
+                SELECT
+                    channel,
+                    COUNT(*) AS total_sales,
+                    SUM(quantity) AS total_units,
+                    SUM(sale_value) AS total_revenue
+                FROM read_parquet('{silver_path}')
+                GROUP BY channel
+                ORDER BY total_revenue DESC
+            )
+            TO '{gold_channel_path}'
+            (FORMAT PARQUET);
+            """
         )
-        TO '{gold_output_dir}/revenue_by_product.parquet'
-        (FORMAT PARQUET);
-    """)
 
-    con.close()
+        s3.upload_file(
+            Filename=gold_channel_path,
+            Bucket=gold_bucket,
+            Key="sales_by_channel.parquet",
+        )
 
-    print("Gold layer generated successfully")
+        # =====================================================
+        # GOLD 2 — Revenue by product
+        # =====================================================
+        gold_product_path = os.path.join(tmpdir, "revenue_by_product.parquet")
+        print("gold_product_path", gold_product_path)
+
+        con.execute(
+            f"""
+            COPY (
+                SELECT
+                    product,
+                    SUM(quantity) AS total_units,
+                    SUM(sale_value) AS total_revenue
+                FROM read_parquet('{silver_path}')
+                GROUP BY product
+                ORDER BY total_revenue DESC
+            )
+            TO '{gold_product_path}'
+            (FORMAT PARQUET);
+            """
+        )
+
+        s3.upload_file(
+            Filename=gold_product_path,
+            Bucket=gold_bucket,
+            Key="revenue_by_product.parquet",
+        )
+
+        con.close()
+
+    print("Gold layer successfully generated (2 tables)")
+

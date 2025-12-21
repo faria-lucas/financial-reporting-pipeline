@@ -1,48 +1,74 @@
-# Local Orchestration (main.py)
+# src/main.py
+import argparse
+
 from src.extractors.json_source import JsonSource
 from src.extractors.xml_source import XmlSource
 from src.extractors.excel_source import ExcelSource
 from src.utils.dataframe import sales_to_dataframe
 from src.validators.sales_validator import validate_sales
-from src.loaders.silver_loader import save_to_silver
-from src.aggregations.gold_aggregations import generate_gold_tables
 from src.loaders.bronze_loader import upload_raw_file
+from src.loaders.silver_loader import save_to_silver_s3
+from src.aggregations.gold_aggregations import generate_gold_tables_s3
 
 
+RAW_FILES = [
+    "data/landing/ecommerce_sales.json",
+    "data/landing/legacy_sales.xml",
+    "data/landing/store_sales.xlsx",
+]
 
 
-def run():
+def run_silver():
+    # Bronze
+    for file in RAW_FILES:
+        upload_raw_file(file, bucket="bronze-sales")
+
+    # Extract
     sources = [
-        JsonSource("data/landing/ecommerce_sales.json"),
-        XmlSource("data/landing/legacy_sales.xml"),
-        ExcelSource("data/landing/store_sales.xlsx"),
+        JsonSource(RAW_FILES[0]),
+        XmlSource(RAW_FILES[1]),
+        ExcelSource(RAW_FILES[2]),
     ]
 
     all_sales = []
-
     for source in sources:
         all_sales.extend(source.extract())
 
     df = sales_to_dataframe(all_sales)
 
+    # Validate
     validate_sales(df)
-    save_to_silver(df, "data/silver/sales.parquet")
-    generate_gold_tables(
-    silver_path="data/silver/sales.parquet",
-    gold_output_dir="data/gold",
-)
 
-    raw_files = [
-        "data/landing/ecommerce_sales.json",
-        "data/landing/legacy_sales.xml",
-        "data/landing/store_sales.xlsx",
-    ]
+    # Silver
+    save_to_silver_s3(
+        df=df,
+        bucket="silver-sales",
+        object_name="sales.parquet",
+    )
 
-    for file in raw_files:
-        upload_raw_file(file, bucket="bronze-sales")
+    print("Silver stage completed")
 
-    print(df.head())
+
+def run_gold():
+    generate_gold_tables_s3(
+        silver_bucket="silver-sales",
+        silver_key="sales.parquet",
+        gold_bucket="gold-sales",
+    )
+
+    print("Gold stage completed")
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--stage",
+        choices=["silver", "gold"],
+        required=True,
+    )
+    args = parser.parse_args()
+
+    if args.stage == "silver":
+        run_silver()
+    elif args.stage == "gold":
+        run_gold()
