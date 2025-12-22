@@ -5,6 +5,7 @@
         <product>Office Chair</product>
         <quantity>1</quantity>
         <sale_value>249.50</sale_value>
+        <status>cancelled</status>
     </sale>
     <sale>
         <sale_id>LG-9002</sale_id>
@@ -12,5 +13,6 @@
         <product>Desk Lamp</product>
         <quantity>3</quantity>
         <sale_value>89.70</sale_value>
+        <status>completed</status>
     </sale>
 </sales>
