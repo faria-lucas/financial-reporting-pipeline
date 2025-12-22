@@ -11,4 +11,6 @@ class Sale:
     product: str
     quantity: int
     sale_value: float
+    status: str #= ["complete", "pending", "cancelled"]
+    source_type: str #= ["json", "excel", "xml"]
     currency: str = "EUR"

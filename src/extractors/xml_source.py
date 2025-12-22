@@ -21,6 +21,8 @@ class XmlSource(DataSource):
                     node.findtext("sale_date"), "%Y-%m-%d"
                 ).date(),
                 channel="legacy",
+                source_type="xml",
+                status=node.findtext("status"),
                 product=node.findtext("product"),
                 quantity=int(node.findtext("quantity")),
                 sale_value=float(node.findtext("sale_value")),

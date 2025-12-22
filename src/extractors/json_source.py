@@ -19,6 +19,8 @@ class JsonSource(DataSource):
                 sale_id=str(record["id"]),
                 sale_date=datetime.strptime(record["date"], "%Y-%m-%d").date(),
                 channel="ecommerce",
+                source_type="json",
+                status=record["status"],
                 product=record["product"],
                 quantity=int(record["quantity"]),
                 sale_value=float(record["value"]),

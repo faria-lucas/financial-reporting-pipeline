@@ -5,7 +5,8 @@
     "product": "Laptop Pro 14",
     "quantity": 1,
     "value": 1899.99,
-    "currency": "EUR"
+    "currency": "EUR",
+    "status": "completed"
   },
   {
     "id": "EC-1002",
@@ -13,6 +14,7 @@
     "product": "Wireless Mouse",
     "quantity": 2,
     "value": 79.98,
-    "currency": "EUR"
+    "currency": "EUR",
+    "status": "pending"
   }
 ]

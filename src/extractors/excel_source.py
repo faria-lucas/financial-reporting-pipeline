@@ -18,6 +18,8 @@ class ExcelSource(DataSource):
                 sale_id=str(row["sale_id"]),
                 sale_date=pd.to_datetime(row["sale_date"]).date(),
                 channel="store",
+                source_type="excel",
+                status=row["status"],
                 product=row["product"],
                 quantity=int(row["quantity"]),
                 sale_value=float(row["sale_value"]),
