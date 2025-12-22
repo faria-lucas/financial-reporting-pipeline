@@ -44,6 +44,7 @@ def generate_gold_tables_s3(
                     SUM(quantity) AS total_units,
                     SUM(sale_value) AS total_revenue
                 FROM read_parquet('{silver_path}')
+                WHERE status = 'completed'
                 GROUP BY channel
                 ORDER BY total_revenue DESC
             )
@@ -72,6 +73,7 @@ def generate_gold_tables_s3(
                     SUM(quantity) AS total_units,
                     SUM(sale_value) AS total_revenue
                 FROM read_parquet('{silver_path}')
+                WHERE status = 'completed'
                 GROUP BY product
                 ORDER BY total_revenue DESC
             )
