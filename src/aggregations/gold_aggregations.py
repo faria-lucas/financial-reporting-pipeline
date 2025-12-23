@@ -88,7 +88,37 @@ def generate_gold_tables_s3(
             Key="revenue_by_product.parquet",
         )
 
+        # ===========================================================
+        # GOLD 3 — Status by Channel (completed, cancelled, pending)
+        # ===========================================================
+        gold_status_channel_path = os.path.join(tmpdir, "status_by_channel.parquet")
+        print("gold_product_path", gold_status_channel_path)
+
+        con.execute(
+            f"""
+            COPY (
+                SELECT
+                   channel,
+                   SUM(quantity) FILTER (WHERE status = 'completed') AS total_completed,
+                   SUM(quantity) FILTER (WHERE status = 'cancelled') AS total_cancelled,
+                   SUM(quantity) FILTER (WHERE status = 'pending') AS total_pending,
+                   SUM(quantity) AS total_geral
+                FROM read_parquet('{silver_path}')
+                GROUP BY channel
+                ORDER BY total_geral DESC
+            )
+            TO '{gold_status_channel_path}'
+            (FORMAT PARQUET);
+            """
+        )
+
+        s3.upload_file(
+            Filename=gold_status_channel_path,
+            Bucket=gold_bucket,
+            Key="status_by_channel.parquet",
+        )
+
         con.close()
 
-    print("Gold layer successfully generated (2 tables)")
+    print("Gold layer successfully generated (3 tables)")
 
