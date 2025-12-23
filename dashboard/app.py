@@ -10,6 +10,7 @@ import duckdb
 import tempfile
 import os
 import pandas as pd
+import plotly.express as px
 
 from src.storage.s3_client import get_s3_client
 
@@ -57,6 +58,7 @@ def load_parquet_from_s3(object_key: str) -> pd.DataFrame:
 # --------------------------------------------------
 sales_by_channel = load_parquet_from_s3("sales_by_channel.parquet")
 revenue_by_product = load_parquet_from_s3("revenue_by_product.parquet")
+status_by_channel = load_parquet_from_s3("status_by_channel.parquet")
 
 # --------------------------------------------------
 # KPIs
@@ -85,6 +87,40 @@ st.subheader("Revenue by Product")
 st.bar_chart(
     revenue_by_product.set_index("product")["total_revenue"]
 )
+
+# --------------------------------------------------
+# Advanced Analytics
+# --------------------------------------------------
+df_clean = status_by_channel.fillna(0)
+
+# Transforming columns into lines
+df_melted = df_clean.melt(
+    id_vars='channel', 
+    value_vars=['total_completed', 'total_cancelled', 'total_pending'],
+    var_name='Status', 
+    value_name='Amount'
+)
+
+st.subheader("Status by Channel")
+
+# Creating the plot using Plotly
+fig = px.bar(
+    df_melted, 
+    x='channel', 
+    y='Amount', 
+    color='Status',
+    title="Distribution of Status by Channel",
+    labels={'Amount': 'Total Units', 'channel': 'Channel'},
+    color_discrete_map={
+        'total_completed': '#2ecc71', # Green
+        'total_pending': '#f1c40f',   # Yellow
+        'total_cancelled': '#e74c3c'  # Red
+    },
+    barmode='stack' # Stacked
+)
+
+# 4. Display in Streamlit
+st.plotly_chart(fig, use_container_width=True)
 
 # --------------------------------------------------
 # Tables
