@@ -92,7 +92,7 @@ def generate_gold_tables_s3(
         # GOLD 3 — Status by Channel (completed, cancelled, pending)
         # ===========================================================
         gold_status_channel_path = os.path.join(tmpdir, "status_by_channel.parquet")
-        print("gold_product_path", gold_status_channel_path)
+        print("gold_status_channel_path", gold_status_channel_path)
 
         con.execute(
             f"""
@@ -118,7 +118,45 @@ def generate_gold_tables_s3(
             Key="status_by_channel.parquet",
         )
 
+        # ===========================================================
+        # GOLD 4 — Cancellation Rate
+        # ===========================================================
+        gold_cancellation_rate_path = os.path.join(tmpdir, "cancellation_rate.parquet")
+        print("gold_cancellation_rate_path", gold_cancellation_rate_path)
+
+        con.execute(
+            f"""
+            COPY (
+                WITH stats AS (
+                    SELECT 
+                        product,
+                        SUM(quantity) AS total_units,
+                        SUM(quantity) FILTER (WHERE status = 'cancelled') AS total_cancelled
+                    FROM read_parquet('{silver_path}')
+                    GROUP BY product
+                )
+                SELECT 
+                    product,
+                    total_units,
+                    total_cancelled,
+                    (total_cancelled * 100.0 / total_units) AS cancellation_rate
+                FROM stats
+                WHERE total_units >= 1  -- Filtro para evitar distorções com poucos dados
+                ORDER BY cancellation_rate DESC
+                LIMIT 5
+            )
+            TO '{gold_cancellation_rate_path}'
+            (FORMAT PARQUET);
+            """
+        )
+
+        s3.upload_file(
+            Filename=gold_cancellation_rate_path,
+            Bucket=gold_bucket,
+            Key="cancellation_rate.parquet",
+        )
+
         con.close()
 
-    print("Gold layer successfully generated (3 tables)")
+    print("Gold layer successfully generated!")
 

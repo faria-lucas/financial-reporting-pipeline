@@ -59,6 +59,7 @@ def load_parquet_from_s3(object_key: str) -> pd.DataFrame:
 sales_by_channel = load_parquet_from_s3("sales_by_channel.parquet")
 revenue_by_product = load_parquet_from_s3("revenue_by_product.parquet")
 status_by_channel = load_parquet_from_s3("status_by_channel.parquet")
+cancellation_rate = load_parquet_from_s3("cancellation_rate.parquet")
 
 # --------------------------------------------------
 # KPIs
@@ -89,7 +90,7 @@ st.bar_chart(
 )
 
 # --------------------------------------------------
-# Advanced Analytics
+# Advanced Analytics 1
 # --------------------------------------------------
 df_clean = status_by_channel.fillna(0)
 
@@ -120,7 +121,37 @@ fig = px.bar(
 )
 
 # 4. Display in Streamlit
-st.plotly_chart(fig, width="stretch") 
+st.plotly_chart(fig, width="stretch")
+
+# --------------------------------------------------
+# Advanced Analytics 2
+# --------------------------------------------------
+df_cancellation_rate_clean = cancellation_rate.fillna(0)
+
+df_plot = df_cancellation_rate_clean.sort_values(by='cancellation_rate', ascending=True)
+
+st.subheader("Alert: Cancellation Rate by Product")
+
+fig = px.bar(
+    df_plot,
+    x='cancellation_rate',
+    y='product',
+    orientation='h',
+    title="Top 5 Products with the Highest Cancellation Rate",
+    labels={'cancellation_rate': 'Cancellation Rate (%)', 'product': 'Product'},
+    text_auto='.1f', # Shows the percentage inside/next to the bar
+    color='cancellation_rate', # The color changes according to the value
+    color_continuous_scale='Reds' # Color scale from white to red
+)
+
+# Fine-tuning for the layout
+fig.update_layout(
+    xaxis_range=[0, 100], # Ensures the scale goes up to 100%
+    showlegend=False,
+    height=400
+)
+
+st.plotly_chart(fig, width="stretch")
 
 # --------------------------------------------------
 # Tables
